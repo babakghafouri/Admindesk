@@ -11,11 +11,10 @@ import 'package:flutter/rendering.dart';
 ///  * when the row does not fit, it is replaced - as a whole - by a single
 ///    "more" button, so actions can never overlap the other title-bar parts.
 
-/// Natural (unscaled) height used to size title-bar actions. With the
-/// 26px title-bar slot this produces an approximately 22px rendered icon
-/// from the toolbar's 32px source icon, while keeping the row vertically
-/// centered and within the title bar.
-const double kTitleBarNaturalHeight = 38.0;
+/// Natural (unscaled) height used to size title-bar actions. A 30px basis
+/// enlarges the 32px source buttons to approximately 28px in the 26px title
+/// bar slot; the scaled slots remain centered and the row keeps finite bounds.
+const double kTitleBarNaturalHeight = 30.0;
 
 /// Upper bound of a single action's natural width (the monitor picker is the
 /// widest one).
