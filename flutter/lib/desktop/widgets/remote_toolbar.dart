@@ -23,6 +23,7 @@ import '../../models/platform_model.dart';
 import '../../common/shared_state.dart';
 import './popup_menu.dart';
 import './kb_layout_type_chooser.dart';
+import './remote_titlebar_layout.dart';
 import 'package:flutter_hbb/utils/scale.dart';
 import 'package:flutter_hbb/common/widgets/custom_scale_base.dart';
 
@@ -473,18 +474,34 @@ ThemeData _toolbarThemeData(BuildContext context,
 /// Windows only. Per-session title-bar actions, published by the session's
 /// [RemoteToolbar] (embedded mode) and read by the remote window's title bar
 /// (`DesktopTab.centerOverlay`) for the currently selected tab.
-/// Approximate width of one toolbar slot and the smallest allowed scale.
-const double _kTitleBarItemWidth = 34.0;
-const double _kTitleBarMinScale = 0.8;
-
 final RxMap<String, Widget> remoteTitleBarActions = <String, Widget>{}.obs;
+
+/// The session-scoped models the toolbar actions read through `Provider`.
+///
+/// [RemotePage] installs these around the remote view, but the title-bar
+/// actions are mounted in `DesktopTab`, i.e. outside of that subtree. Without
+/// this scope `_RecordMenu` (RecordingModel) would throw, and `_KeyboardMenu`
+/// would silently read the window-global FfiModel instead of the session's.
+Widget _withSessionProviders(FFI ffi, Widget child) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: ffi.ffiModel),
+      ChangeNotifierProvider.value(value: ffi.imageModel),
+      ChangeNotifierProvider.value(value: ffi.cursorModel),
+      ChangeNotifierProvider.value(value: ffi.canvasModel),
+      ChangeNotifierProvider.value(value: ffi.recordingModel),
+    ],
+    child: child,
+  );
+}
 
 /// The remote-session actions rendered directly inside the window title bar.
 ///
 /// It reuses [_buildToolbarItems], so every button keeps its original
 /// callbacks, tooltips, permissions and state. There is no panel, border or
-/// shadow; the row scales down (never up) to fit the title-bar height and the
-/// width the title bar grants it.
+/// shadow. Layout (see [TitleBarActionsLayout]): each action gets a bounded
+/// slot at one fixed scale; when the row does not fit, the whole row is
+/// replaced by a single "more" button that holds every action.
 class RemoteTitleBarActions extends StatelessWidget {
   final String id;
   final FFI ffi;
@@ -516,46 +533,28 @@ class RemoteTitleBarActions extends StatelessWidget {
         setRemoteState: setRemoteState,
         setFullscreen: (v) => stateGlobal.setFullscreen(v),
       );
-      return Theme(
-        data: _toolbarThemeData(context, transparentBar: true),
-        child: LayoutBuilder(builder: (context, constraints) {
-          // Never shrink below _kTitleBarMinScale; beyond that, the items
-          // that do not fit move (unchanged) into an overflow menu.
-          final slot = _kTitleBarItemWidth * _kTitleBarMinScale;
-          final maxW = constraints.maxWidth;
-          final natural = items.length * _kTitleBarItemWidth;
-          List<Widget> shown = items;
-          List<Widget> hidden = const [];
-          if (natural * _kTitleBarMinScale > maxW) {
-            // reserve one slot for the overflow button itself
-            final fit = ((maxW - slot) / slot).floor().clamp(0, items.length);
-            shown = items.take(fit).toList();
-            hidden = items.skip(fit).toList();
-          }
-          final row = Row(mainAxisSize: MainAxisSize.min, children: [
-            ...shown,
-            if (hidden.isNotEmpty)
-              PopupMenuButton<int>(
-                tooltip: translate('More'),
-                padding: EdgeInsets.zero,
-                icon: const Icon(Icons.more_horiz, size: 20),
-                itemBuilder: (_) => [
-                  PopupMenuItem<int>(
-                    enabled: false,
-                    padding: EdgeInsets.zero,
-                    child: Theme(
-                      data: _toolbarThemeData(context, transparentBar: true),
-                      child: Wrap(children: hidden),
-                    ),
-                  ),
-                ],
+      return _withSessionProviders(
+        ffi,
+        Builder(
+          builder: (context) => Theme(
+            data: _toolbarThemeData(context, transparentBar: true),
+            child: TitleBarActionsLayout(
+              items: items,
+              height: height,
+              moreTooltip: translate('More'),
+              // The popup lives in the navigator overlay, outside of this
+              // subtree, so it needs its own Theme and Providers.
+              popupBuilder: (popupContext, content) => _withSessionProviders(
+                ffi,
+                Theme(
+                  data:
+                      _toolbarThemeData(popupContext, transparentBar: true),
+                  child: content,
+                ),
               ),
-          ]);
-          return SizedBox(
-            height: height,
-            child: FittedBox(fit: BoxFit.scaleDown, child: row),
-          );
-        }),
+            ),
+          ),
+        ),
       );
     });
   }
