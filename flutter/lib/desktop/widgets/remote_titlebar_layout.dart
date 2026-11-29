@@ -14,7 +14,7 @@ import 'package:flutter/rendering.dart';
 /// Natural (unscaled) height used to size title-bar actions. A 30px basis
 /// enlarges the 32px source buttons to approximately 28px in the 26px title
 /// bar slot; the scaled slots remain centered and the row keeps finite bounds.
-const double kTitleBarNaturalHeight = 30.0;
+const double kTitleBarNaturalHeight = 28.0;
 
 /// Upper bound of a single action's natural width (the monitor picker is the
 /// widest one).
