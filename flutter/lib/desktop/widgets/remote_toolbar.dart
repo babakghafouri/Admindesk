@@ -574,7 +574,7 @@ List<Widget> _buildToolbarItems({
   required Function(bool) setFullscreen,
 }) {
   final List<Widget> toolbarItems = [];
-  toolbarItems.add(_PinMenu(state: state));
+  // The pin control is intentionally removed from the remote toolbar.
   toolbarItems.add(Obx(() {
     final privacyModeState = PrivacyModeState.find(id);
     if ((privacyModeState.isEmpty ||
