@@ -419,23 +419,22 @@ class _PeerCardState extends State<_PeerCard>
                           textDirection: isEnglishName
                               ? TextDirection.ltr
                               : TextDirection.rtl,
-                          textAlign: TextAlign.right,
+                          textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AdminDeskTypography.body(c).copyWith(
-                            fontFamily: isEnglishName ? 'monospace' : null,
+                            fontFamily: 'Vazirmatn',
                             color: peer.online
                                 ? c.textPrimary
                                 : c.textSecondary,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w400,
                           ),
-                        ),
+                        ).marginOnly(top: 5),
                       );
                     }),
-                    // Keep the ID clearly separated from the device name
-                    // and lower in the card's visual center. The flexible spacer
-                    // below preserves the card height and action-row position.
-                    const SizedBox(height: 25),
+                    // Keep the ID in its existing position while moving the name
+                    // down by five pixels.
+                    const SizedBox(height: 20),
                     Center(child: Tooltip(message: 'کپی شناسه', child: InkWell(
                       onTap: () => _copyPeerId(peer),
                       child: Text(formatID(peer.id), textDirection: TextDirection.ltr,
