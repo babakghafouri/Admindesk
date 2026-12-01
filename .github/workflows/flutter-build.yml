@@ -62,7 +62,7 @@ env:
   # RustDesk engine version (must match Cargo.toml and rustdesk --version).
   VERSION: "1.5.1"
   # AdminDesk product version (independent from the RustDesk engine).
-  ADMINDESK_VERSION: "1.5.2"
+  ADMINDESK_VERSION: "2.1.0"
   NDK_VERSION: "r28c"
   #signing keys env variable checks
   ANDROID_SIGNING_KEY: "${{ secrets.ANDROID_SIGNING_KEY }}"
@@ -769,13 +769,28 @@ jobs:
           mv ./target/release/rustdesk.exe ./Release/rustdesk.exe
           curl -LJ -o ./Release/sciter.dll https://github.com/c-smile/sciter-sdk/raw/master/bin.win/x32/sciter.dll
           echo "output_folder=./Release" >> $GITHUB_OUTPUT
-          curl -LJ -o ./usbmmidd_v2.zip https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip
-          unzip usbmmidd_v2.zip
-          # Do not remove x64 files, because the user may run the 32bit version on a 64bit system.
-          # Do not remove ./usbmmidd_v2/deviceinstaller64.exe, as x86 exe cannot install and uninstall drivers when running on x64,
-          # we need the x64 exe to install and uninstall the driver.
-          rm -rf ./usbmmidd_v2/deviceinstaller.exe ./usbmmidd_v2/usbmmidd.bat
-          mv ./usbmmidd_v2 ./Release || true
+          # The virtual-display driver is optional for the main application build.
+          # GitHub release downloads can intermittently return an HTML error body (for
+          # example HTTP 431) with a successful curl exit unless --fail is used. Retry,
+          # then validate the ZIP before extracting so a bad response cannot fail the build.
+          if curl --fail --location --retry 4 --retry-all-errors --retry-delay 3 \
+              --connect-timeout 30 --max-time 180 \
+              -o ./usbmmidd_v2.zip \
+              https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip \
+              && unzip -tq ./usbmmidd_v2.zip >/dev/null 2>&1; then
+            unzip -q ./usbmmidd_v2.zip
+            if [ -d ./usbmmidd_v2 ]; then
+              # Keep x64 driver files: x86 builds may run on x64 Windows and need
+              # deviceinstaller64.exe to install/uninstall the virtual display driver.
+              rm -f ./usbmmidd_v2/deviceinstaller.exe ./usbmmidd_v2/usbmmidd.bat
+              mv ./usbmmidd_v2 ./Release/
+            else
+              echo "::warning::usbmmidd archive is valid but has no usbmmidd_v2 directory; skipping optional virtual-display driver."
+            fi
+          else
+            echo "::warning::Could not download/validate usbmmidd_v2.zip after retries; continuing without the optional virtual-display driver."
+            rm -f ./usbmmidd_v2.zip
+          fi
 
       - name: find Runner.res
         # Windows: find Runner.res (compiled from ./flutter/windows/runner/Runner.rc), copy to ./Runner.res
