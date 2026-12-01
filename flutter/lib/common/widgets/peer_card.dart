@@ -412,35 +412,93 @@ class _PeerCardState extends State<_PeerCard>
                     Builder(builder: (context) {
                       final isEnglishName =
                           displayName.runes.every((rune) => rune < 128);
-                      return Tooltip(
-                        message: displayName,
-                        child: Text(
-                          displayName,
-                          textDirection: isEnglishName
-                              ? TextDirection.ltr
-                              : TextDirection.rtl,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AdminDeskTypography.body(c).copyWith(
-                            fontFamily: 'Vazirmatn',
-                            color: peer.online
-                                ? c.textPrimary
-                                : c.textSecondary,
-                            fontWeight: FontWeight.w400,
-                          ),
+                      final idText = formatID(peer.id);
+                      final idStyle = TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: peer.online ? c.primary : c.textSecondary,
+                      );
+                      final textScaler = MediaQuery.textScalerOf(context);
+                      final idPainter = TextPainter(
+                        text: TextSpan(text: idText, style: idStyle),
+                        textDirection: TextDirection.ltr,
+                        textScaler: textScaler,
+                        maxLines: 1,
+                      )..layout();
+                      final idWidth = idPainter.width;
+                      final nameStyle = AdminDeskTypography.body(c).copyWith(
+                        fontFamily: 'Vazirmatn',
+                        color: peer.online ? c.textPrimary : c.textSecondary,
+                        fontWeight: FontWeight.w400,
+                      );
+                      final namePainter = TextPainter(
+                        text: TextSpan(text: displayName, style: nameStyle),
+                        textDirection: isEnglishName
+                            ? TextDirection.ltr
+                            : TextDirection.rtl,
+                        textScaler: textScaler,
+                        maxLines: 1,
+                        ellipsis: '…',
+                      )..layout(maxWidth: idWidth);
+                      Widget nameText = Text(
+                        displayName,
+                        textDirection: isEnglishName
+                            ? TextDirection.ltr
+                            : TextDirection.rtl,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: nameStyle,
+                      );
+                      if (namePainter.didExceedMaxLines) {
+                        nameText = Tooltip(
+                          message: displayName,
+                          waitDuration: const Duration(milliseconds: 450),
+                          child: nameText,
+                        );
+                      }
+                      return Center(
+                        child: SizedBox(
+                          width: idWidth,
+                          child: nameText,
                         ).marginOnly(top: 5),
                       );
                     }),
-                    // Keep the ID in its existing position while moving the name
-                    // down by five pixels.
+                    // Keep the ID's original vertical position and typography.
                     const SizedBox(height: 20),
-                    Center(child: Tooltip(message: 'کپی شناسه', child: InkWell(
-                      onTap: () => _copyPeerId(peer),
-                      child: Text(formatID(peer.id), textDirection: TextDirection.ltr,
-                        textAlign: TextAlign.center, maxLines: 1,
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold,
-                          color: peer.online ? c.primary : c.textSecondary))))),
+                    Builder(builder: (context) {
+                      final idText = formatID(peer.id);
+                      final idStyle = TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: peer.online ? c.primary : c.textSecondary,
+                      );
+                      final idPainter = TextPainter(
+                        text: TextSpan(text: idText, style: idStyle),
+                        textDirection: TextDirection.ltr,
+                        textScaler: MediaQuery.textScalerOf(context),
+                        maxLines: 1,
+                      )..layout();
+                      return Center(
+                        child: SizedBox(
+                          width: idPainter.width,
+                          child: Tooltip(
+                            message: 'کپی شناسه',
+                            child: InkWell(
+                              onTap: () => _copyPeerId(peer),
+                              child: Text(
+                                idText,
+                                textDirection: TextDirection.ltr,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                style: idStyle,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
                     const Spacer(),
                     Row(children: [
                       Expanded(child: PeerConnectButton(online: peer.online,
