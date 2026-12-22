@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AdminDesk Remote — secure browser-based remote support">
+  <meta name="theme-color" content="#111827">
+  <title>AdminDesk Remote</title>
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script>
+    // The browser build is a controller only. A remote host must run the
+    // signed AdminDesk Agent and explicitly authorize every attended session.
+    window.ADMINDESK_WEB_CONFIG = Object.freeze({
+      product: "AdminDesk Remote",
+      apiBaseUrl: window.location.origin,
+      allowUnattendedAccess: false
+    });
+  </script>
+</head>
+<body>
+  <noscript>AdminDesk Remote requires JavaScript enabled in your browser.</noscript>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
