@@ -1,0 +1,59 @@
+name: AdminDesk Web Remote Build
+
+on:
+  push:
+    branches:
+      - feature/admindesk-web-remote
+  pull_request:
+    paths:
+      - "flutter/**"
+      - "infra/remote-web/**"
+      - ".github/workflows/admindesk-web-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admindesk-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-web:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: stable
+          cache: true
+
+      - name: Resolve packages
+        working-directory: flutter
+        run: flutter pub get
+
+      - name: Build browser controller
+        working-directory: flutter
+        run: flutter build web --release --base-href /
+
+      - name: Verify static output
+        run: |
+          test -s flutter/build/web/index.html
+          test -s flutter/build/web/flutter_bootstrap.js
+          test -d flutter/build/web/assets
+
+      - name: Upload web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: admindesk-remote-web
+          path: flutter/build/web/
+          if-no-files-found: error
+          retention-days: 14
